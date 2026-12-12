@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Şifreleme Tekniklerinin Matematiksel Analizi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0d1a3a;--navy2:#15264f;--red:#d0172f;--gold:#f0b94b;--ink:#eef1f8;--mute:#9aa7c7;--line:#2a3d70}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:var(--ink);background:radial-gradient(1100px 500px at 85% -10%,#24408a55,transparent),var(--navy);min-height:100vh}
+canvas#bg{position:fixed;inset:0;z-index:0;opacity:.35;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1050px;margin:0 auto;padding:20px 18px 40px}
+header{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-bottom:3px solid var(--red);padding-bottom:14px}
+.crest{width:56px;height:56px;border-radius:50%;background:var(--red);display:grid;place-items:center;font:800 26px Fraunces,serif;color:#fff;border:3px solid var(--gold)}
+header p{margin:0;color:var(--mute);font-size:14px;line-height:1.5}
+header b{color:var(--gold)}
+h1{font:800 clamp(28px,5vw,46px)/1.1 Fraunces,serif;margin:26px 0 6px}
+.sub{color:var(--mute);margin:0 0 22px;max-width:62ch}
+.panel{background:var(--navy2);border:1px solid var(--line);border-radius:14px;padding:18px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{background:transparent;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:999px;font:600 15px inherit;font-family:inherit;cursor:pointer}
+.tab[aria-selected=true]{background:var(--gold);color:#241a00;border-color:var(--gold)}
+.formula{font:600 20px Fraunces,serif;color:var(--gold);margin:4px 0 12px}
+.params{display:flex;gap:14px;flex-wrap:wrap;align-items:end;margin-bottom:6px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+input[type=number]{width:84px;padding:8px;border-radius:8px;border:1px solid var(--line);background:#0b1633;color:var(--ink);font-size:16px}
+.hint{font-size:13px;color:var(--mute);min-height:20px;margin:6px 0 0}
+.hint.err{color:#ff8a98}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.box h2{font:600 18px Fraunces,serif;margin:0 0 8px}
+textarea{width:100%;min-height:150px;resize:vertical;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0b1633;color:var(--ink);font:17px/1.5 'Instrument Sans',sans-serif;letter-spacing:.5px}
+textarea:focus,input:focus,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+button.act{border:0;border-radius:10px;padding:11px 18px;font:600 15px inherit;font-family:inherit;cursor:pointer;color:#fff}
+.enc{background:var(--red)}.dec{background:#1f8a5b}.ghost{background:#2a3d70}
+button.act:active{transform:translateY(1px)}
+.strip{margin-top:18px;overflow-x:auto}
+.strip h2{font:600 18px Fraunces,serif;margin:0 0 10px}
+table{border-collapse:collapse;min-width:100%}
+td,th{padding:6px 4px;text-align:center;font-size:15px;min-width:30px}
+th{color:var(--mute);font-weight:400;text-align:left;padding-right:10px;white-space:nowrap}
+tr.p td{color:var(--ink);border-bottom:1px solid var(--line)}
+tr.c td{color:var(--gold);font-weight:600}
+tr.n td{color:var(--mute);font-size:12px}
+.steps{margin-top:14px;font-size:14px;color:var(--mute);line-height:1.7}
+.steps code{color:var(--ink);background:#0b1633;padding:1px 6px;border-radius:5px}
+footer{margin-top:26px;color:var(--mute);font-size:13px;text-align:center;border-top:1px solid var(--line);padding-top:14px}
+.flash{animation:fl .5s}@keyframes fl{from{box-shadow:0 0 0 3px var(--gold)}to{box-shadow:0 0 0 0 transparent}}
+@media(prefers-reduced-motion:reduce){.flash{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="wrap">
+<header>
+  <div class="crest" aria-hidden="true">B</div>
+  <div>
+    <p><b>TBMM Vakfı Bingöl Fen Lisesi</b></p>
+    <p>TÜBİTAK Araştırma Projesi · Matematik</p>
+  </div>
+</header>
+
+<h1>Şifreleme Tekniklerinin Matematiksel Analizi</h1>
+<p class="sub">Türk alfabesinin 29 harfi 0'dan 28'e numaralandırıldı ve işlemler mod 29'da yapılır. Bir yöntem seç, metni yaz ve şifrele ya da şifreyi çöz.</p>
+
+<section class="panel">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-m="sezar" aria-selected="false">Sezar</button>
+    <button class="tab" role="tab" data-m="afin" aria-selected="true">Afin</button>
+    <button class="tab" role="tab" data-m="ustel" aria-selected="false">Üstel</button>
+  </div>
+  <div class="formula" id="formula"></div>
+  <div class="params" id="params"></div>
+  <p class="hint" id="hint"></p>
+
+  <div class="grid">
+    <div class="box">
+      <h2>Açık metin</h2>
+      <textarea id="plain" placeholder="Şifrelenecek metni buraya yaz. Örnek: MATEMATİK"></textarea>
+      <div class="btns">
+        <button class="act enc" id="bEnc">Şifrele</button>
+        <button class="act ghost" id="bClr">Temizle</button>
+      </div>
+    </div>
+    <div class="box">
+      <h2>Şifreli metin</h2>
+      <textarea id="cipher" placeholder="Şifreli metni buraya yaz ya da soldan şifrele."></textarea>
+      <div class="btns">
+        <button class="act dec" id="bDec">Şifreyi çöz</button>
+        <button class="act ghost" id="bCopy">Kopyala</button>
+        <button class="act ghost" id="bSwap">Yer değiştir</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <h2>Harf eşleşme tablosu</h2>
+    <table id="map"></table>
+  </div>
+  <div class="steps" id="steps"></div>
+</section>
+
+<footer>Not: Bu üç yöntem harf başına sabit bir değiştirme yaptığı için frekans analiziyle kırılabilir. Amaç, arkasındaki matematiği göstermektir.</footer>
+</div>
+
+<script>
+const AB = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ".split("");
+const N = 29, M1 = 28;
+const mod = (a, n) => ((a % n) + n) % n;
+const gcd = (a, b) => b ? gcd(b, a % b) : a;
+function pw(b, e, n){ let r = 1; b = mod(b, n); while(e > 0){ if(e & 1) r = r * b % n; b = b * b % n; e >>= 1; } return r; }
+function inv(a, n){ a = mod(a, n); for(let i = 1; i < n; i++) if(a * i % n === 1) return i; return null; }
+
+let method = "afin";
+const $ = id => document.getElementById(id);
+const val = id => parseInt($(id).value, 10);
+
+const defs = {
+  sezar: { f: "f(x) = (x + k) mod 29", fields: [["k", "Kaydırma k", 3]] },
+  afin:  { f: "f(x) = (a·x + b) mod 29", fields: [["a", "Çarpan a", 5], ["b", "Kaydırma b", 4]] },
+  ustel: { f: "f(x) = (a·xᵉ + b) mod 29", fields: [["a", "Çarpan a", 2], ["e", "Üs e", 3], ["b", "Kaydırma b", 5]] }
+};
+
+function renderParams(){
+  const d = defs[method];
+  $("formula").textContent = d.f;
+  $("params").innerHTML = d.fields.map(([id, lab, v]) => `<label>${lab}<input type="number" id="${id}" value="${v}" step="1"></label>`).join("");
+  d.fields.forEach(([id]) => $(id).addEventListener("input", refresh));
+  refresh();
+}
+
+// Returns {enc, dec, notes} or {error}
+function getCipher(){
+  if(method === "sezar"){
+    const k = val("k"); if(isNaN(k)) return { error: "k için bir tam sayı gir." };
+    return { enc: x => mod(x + k, N), dec: y => mod(y - k, N), notes: `Çözme: <code>x = (y − ${k}) mod 29</code>` };
+  }
+  if(method === "afin"){
+    const a = val("a"), b = val("b");
+    if(isNaN(a) || isNaN(b)) return { error: "a ve b için tam sayı gir." };
+    if(gcd(mod(a, N), N) !== 1) return { error: "a ile 29 aralarında asal olmalı (a, 29'un katı olamaz)." };
+    const ai = inv(a, N);
+    return { enc: x => mod(a * x + b, N), dec: y => mod(ai * (y - b), N), notes: `a⁻¹ = <code>${ai}</code> çünkü ${a}·${ai} ≡ 1 (mod 29). Çözme: <code>x = ${ai}·(y − ${b}) mod 29</code>` };
+  }
+  const a = val("a"), e = val("e"), b = val("b");
+  if([a, e, b].some(isNaN)) return { error: "a, e ve b için tam sayı gir." };
+  if(gcd(mod(a, N), N) !== 1) return { error: "a ile 29 aralarında asal olmalı." };
+  if(e < 1) return { error: "e pozitif bir tam sayı olmalı." };
+  if(gcd(e, M1) !== 1) return { error: `Üs e ile 28 aralarında asal olmalı (EBOB(${e}, 28) ≠ 1). Uygun değerler: 1, 3, 5, 9, 11, 13, 15, 17, 19, 23, 25, 27.` };
+  const ai = inv(a, N), d = inv(e, M1);
+  return { enc: x => mod(a * pw(x, e, N) + b, N), dec: y => pw(mod(ai * (y - b), N), d, N),
+    notes: `Fermat: x²⁸ ≡ 1 (mod 29). e⁻¹ mod 28 = <code>${d}</code> çünkü ${e}·${d} ≡ 1 (mod 28). Çözme: <code>x = (${ai}·(y − ${b}))<sup>${d}</sup> mod 29</code>` };
+}
+
+const trUp = s => s.toLocaleUpperCase("tr");
+function run(text, fn){
+  return [...trUp(text)].map(ch => { const i = AB.indexOf(ch); return i < 0 ? ch : AB[fn(i)]; }).join("");
+}
+
+function refresh(){
+  const c = getCipher(), hint = $("hint");
+  if(c.error){ hint.textContent = c.error; hint.className = "hint err"; $("map").innerHTML = ""; $("steps").innerHTML = ""; return null; }
+  hint.textContent = "Ayarlar geçerli. Harf dışındaki karakterler (boşluk, rakam, noktalama) olduğu gibi kalır."; hint.className = "hint";
+  $("map").innerHTML =
+    `<tr class="p"><th>Açık harf</th>${AB.map(l => `<td>${l}</td>`).join("")}</tr>` +
+    `<tr class="n"><th>Sayı</th>${AB.map((l, i) => `<td>${i}</td>`).join("")}</tr>` +
+    `<tr class="c"><th>Şifreli harf</th>${AB.map((l, i) => `<td>${AB[c.enc(i)]}</td>`).join("")}</tr>`;
+  $("steps").innerHTML = c.notes;
+  return c;
+}
+
+function flash(el){ el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash"); }
+
+$("bEnc").onclick = () => { const c = refresh(); if(!c) return; $("cipher").value = run($("plain").value, c.enc); flash($("cipher")); };
+$("bDec").onclick = () => { const c = refresh(); if(!c) return; $("plain").value = run($("cipher").value, c.dec); flash($("plain")); };
+$("bClr").onclick = () => { $("plain").value = ""; $("cipher").value = ""; };
+$("bSwap").onclick = () => { const t = $("plain").value; $("plain").value = $("cipher").value; $("cipher").value = t; };
+$("bCopy").onclick = async () => {
+  const t = $("cipher").value; if(!t) return;
+  try { await navigator.clipboard.writeText(t); } catch(e){ $("cipher").select(); document.execCommand("copy"); }
+  $("bCopy").textContent = "Kopyalandı"; setTimeout(() => $("bCopy").textContent = "Kopyala", 1200);
+};
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.setAttribute("aria-selected", x === t));
+  method = t.dataset.m; renderParams();
+});
+
+// Arka plan: yavaşça düşen harfler
+(function(){
+  const cv = $("bg"), cx = cv.getContext("2d");
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  let w, h, cols, drops;
+  function size(){ w = cv.width = innerWidth; h = cv.height = innerHeight; cols = Math.floor(w / 22); drops = Array.from({length: cols}, () => Math.random() * h / 22); }
+  size(); addEventListener("resize", size);
+  setInterval(() => {
+    cx.fillStyle = "rgba(13,26,58,.18)"; cx.fillRect(0, 0, w, h);
+    cx.font = "16px Instrument Sans, sans-serif";
+    drops.forEach((y, i) => {
+      cx.fillStyle = i % 7 === 0 ? "#d0172f" : "#3b5bb0";
+      cx.fillText(AB[Math.floor(Math.random() * N)], i * 22, y * 22);
+      drops[i] = y * 22 > h && Math.random() > .97 ? 0 : y + 1;
+    });
+  }, 110);
+})();
+
+renderParams();
+</script>
+</body>
+</html>
